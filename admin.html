@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Lens Admin Dashboard</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card img { width: 100%; border-radius: 10px; margin-bottom: 10px; }
+        .info { font-size: 0.9rem; color: #666; }
+        .link { color: blue; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🎯 Target Dashboard</h1>
+    <div class="grid" id="dashboard">Loading data...</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'YOUR_URL_HERE';
+        const SUPABASE_KEY = 'YOUR_KEY_HERE';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function loadData() {
+            const { data, error } = await supabase.from('captures').select('*').order('created_at', { ascending: false });
+            if (error) { console.error(error); return; }
+
+            const container = document.getElementById('dashboard');
+            container.innerHTML = '';
+            
+            data.forEach(item => {
+                container.innerHTML += `
+                    <div class="card">
+                        <img src="${item.photo_url}" onerror="this.src='https://via.placeholder.com/150'">
+                        <div class="info">
+                            <p><b>Battery:</b> ${item.battery_level}</p>
+                            <p><b>Location:</b> <a class="link" href="${item.location_link}" target="_blank">View on Map</a></p>
+                            <p><b>Device:</b> ${item.device_info.substring(0, 50)}...</p>
+                            <p><b>Time:</b> ${new Date(item.created_at).toLocaleString()}</p>
+                        </div>
+                    </div>`;
+            });
+        }
+        loadData();
+    </script>
+</body>
+</html>
