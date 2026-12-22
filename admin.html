@@ -17,30 +17,45 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const SUPABASE_URL = 'YOUR_URL_HERE';
-        const SUPABASE_KEY = 'YOUR_KEY_HERE';
-        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // IMPORTANT: Replace these with your actual Supabase URL and Key
+        const SUPABASE_URL = 'YOUR_URL_HERE'; 
+        const SUPABASE_KEY = 'YOUR_KEY_HERE'; 
+
+        // Correct way to initialize the client
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         async function loadData() {
-            const { data, error } = await supabase.from('captures').select('*').order('created_at', { ascending: false });
-            if (error) { console.error(error); return; }
+            try {
+                const { data, error } = await supabaseClient.from('captures').select('*').order('created_at', { ascending: false });
+                
+                if (error) throw error;
 
-            const container = document.getElementById('dashboard');
-            container.innerHTML = '';
-            
-            data.forEach(item => {
-                container.innerHTML += `
-                    <div class="card">
-                        <img src="${item.photo_url}" onerror="this.src='https://via.placeholder.com/150'">
-                        <div class="info">
-                            <p><b>Battery:</b> ${item.battery_level}</p>
-                            <p><b>Location:</b> <a class="link" href="${item.location_link}" target="_blank">View on Map</a></p>
-                            <p><b>Device:</b> ${item.device_info.substring(0, 50)}...</p>
-                            <p><b>Time:</b> ${new Date(item.created_at).toLocaleString()}</p>
+                const container = document.getElementById('dashboard');
+                container.innerHTML = '';
+                
+                if (data.length === 0) {
+                    container.innerHTML = '<p>No captures found yet.</p>';
+                    return;
+                }
+
+                data.forEach(item => {
+                    container.innerHTML += `
+                        <div class="card">
+                            <img src="${item.photo_url}" onerror="this.src='https://via.placeholder.com/150'">
+                            <div class="info">
+                                <p><b>Device:</b> ${item.device_info}</p>
+                                <p><b>Battery:</b> ${item.battery_level}</p>
+                                <p><b>Location:</b> <a class="link" href="${item.location_link}" target="_blank">View on Map</a></p>
+                                <p><small>${new Date(item.created_at).toLocaleString()}</small></p>
+                            </div>
                         </div>
-                    </div>`;
-            });
+                    `;
+                });
+            } catch (err) {
+                document.getElementById('dashboard').innerHTML = 'Error loading data: ' + err.message;
+            }
         }
+
         loadData();
     </script>
 </body>
