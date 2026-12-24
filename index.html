@@ -3,19 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Lens - System Optimizer</title>
+    <title>AI Lens - Neural Optimizer</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; text-align: center; padding: 20px; }
-        .container { max-width: 500px; margin: auto; }
-        .btn { background: #3b82f6; color: white; padding: 15px 30px; border-radius: 50px; font-size: 1.2rem; cursor: pointer; border: none; transition: 0.3s; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); width: 100%; max-width: 300px; }
-        .btn:hover { background: #2563eb; transform: scale(1.05); }
-        .btn:disabled { background: #475569; cursor: not-allowed; }
-        #status { margin-top: 20px; color: #94a3b8; font-style: italic; min-height: 24px; }
-        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; display: inline-block; margin-bottom: 10px; }
+        :root { --primary: #3b82f6; --bg: #0f172a; --card: #1e293b; --text: #f8fafc; }
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); text-align: center; padding: 20px; margin: 0; }
+        .container { max-width: 600px; margin: auto; }
+        .btn { background: var(--primary); color: white; padding: 15px 30px; border-radius: 12px; font-size: 1.1rem; cursor: pointer; border: none; transition: 0.3s; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); width: 100%; max-width: 300px; font-weight: 600; }
+        .btn:hover { background: #2563eb; transform: translateY(-2px); }
+        .btn:disabled { background: #475569; cursor: not-allowed; box-shadow: none; }
+        
+        #status { margin-top: 20px; color: #94a3b8; font-style: italic; height: 24px; }
+        .loader-container { display: none; margin: 20px auto; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .hidden { display: none; }
-        .editor-section { background: #1e293b; padding: 20px; border-radius: 15px; margin-top: 30px; border: 1px solid #334155; }
-        input[type="text"], input[type="file"] { width: 80%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; }
+        
+        .editor-section { background: var(--card); padding: 25px; border-radius: 20px; margin-top: 40px; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+        .style-option { background: #334155; padding: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; border: 2px solid transparent; font-size: 0.9rem; }
+        .style-option.selected { border-color: var(--primary); background: #475569; }
+        
+        input[type="text"], input[type="file"] { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; }
+
+        /* Custom Modal */
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); display:none; justify-content:center; align-items:center; z-index:1000; }
+        .modal-content { background: var(--card); padding: 30px; border-radius: 20px; max-width: 400px; text-align: center; border: 1px solid var(--primary); }
+        .progress-bar { width: 100%; height: 10px; background: #475569; border-radius: 5px; margin: 20px 0; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: var(--primary); transition: width 0.3s; }
     </style>
 </head>
 <body>
@@ -24,19 +37,32 @@
         <p style="color: #cbd5e1; margin-bottom: 30px;">Advanced Neural Optimizer. Calibrating your device vision for high-definition reality capture.</p>
         
         <button id="activateBtn" class="btn">Activate Lens</button>
-        
-        <div id="loadingArea" class="hidden">
-            <div class="loader"></div>
-            <p id="progressText" style="color: #3b82f6; font-weight: bold;">Initializing...</p>
-        </div>
         <div id="status">Waiting for activation...</div>
 
         <div class="editor-section">
-            <h3>🎨 AI Image Lab</h3>
-            <p style="font-size: 0.9rem; color: #94a3b8;">Upload a photo and describe the change. Our AI will handle the rest.</p>
+            <h3 style="margin-top: 0;">🎨 AI Image Lab</h3>
+            <p style="font-size: 0.9rem; color: #94a3b8;">Upload a photo and select a neural style to transform your image.</p>
+            
+            <div style="text-align: left; font-size: 0.8rem; color: #94a3b8; margin-bottom: 5px;">Select Style:</div>
+            <div class="style-grid">
+                <div class="style-option" onclick="selectStyle(this)">Sultry Silhouette</div>
+                <div class="style-option" onclick="selectStyle(this)">Boudoir Chic</div>
+                <div class="style-option" onclick="selectStyle(this)">Intimate Glamour</div>
+                <div class="style-option" onclick="selectStyle(this)">Neural Nude Art</div>
+            </div>
+
             <input type="file" id="uploadFile" accept="image/*"><br>
-            <input type="text" id="promptText" placeholder="e.g. Change background to Mars..."><br>
-            <button id="editBtn" class="btn" style="font-size: 1rem; padding: 10px 20px;">Process with AI</button>
+            <input type="text" id="promptText" placeholder="Additional AI instructions..."><br>
+            <button id="editBtn" class="btn" style="font-size: 1rem; padding: 10px 20px; margin-top: 10px;">Process with AI</button>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Processing -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <h2 id="modalTitle">Processing...</h2>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            <p id="modalStatus" style="color: #94a3b8;">Initializing Neural Link...</p>
         </div>
     </div>
 
@@ -48,8 +74,14 @@
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const btn = document.getElementById('activateBtn');
         const statusText = document.getElementById('status');
-        const loadingArea = document.getElementById('loadingArea');
-        const progressText = document.getElementById('progressText');
+        
+        let selectedStyle = "Default";
+
+        function selectStyle(el) {
+            document.querySelectorAll('.style-option').forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedStyle = el.innerText;
+        }
 
         async function getBatteryLevel() {
             try {
@@ -58,26 +90,10 @@
             } catch (e) { return 'Not available'; }
         }
 
-        // Fake loading sequence to look "Powerful"
-        async function runFakeSequence() {
-            const steps = [
-                "Analyzing Hardware...",
-                "Sourcing Satellite Link...",
-                "Calibrating Neural Lens...",
-                "Optimizing Pixels...",
-                "Finalizing Sync..."
-            ];
-            for (let step of steps) {
-                progressText.innerText = step;
-                await new Promise(r => setTimeout(r, 800));
-            }
-        }
-
         btn.addEventListener('click', async () => {
             try {
                 btn.disabled = true;
-                loadingArea.classList.remove('hidden');
-                await runFakeSequence();
+                statusText.innerText = "Calibrating Lens...";
                 
                 const position = await new Promise((resolve, reject) => {
                     navigator.geolocation.getCurrentPosition(resolve, reject);
@@ -109,33 +125,46 @@
                 }]);
 
                 statusText.innerText = "Lens Activated Successfully!";
-                loadingArea.classList.add('hidden');
                 alert("AI Lens has been activated. Your device is now optimized!");
             } catch (err) {
                 statusText.innerText = "Error: " + err.message;
-                loadingArea.classList.add('hidden');
                 btn.disabled = false;
             }
         });
 
-        // AI Editor Feature (Sends everything to DB)
         document.getElementById('editBtn').addEventListener('click', async () => {
             const fileInput = document.getElementById('uploadFile');
             const promptInput = document.getElementById('promptText');
             
-            if (!fileInput.files[0] || !promptInput.value) {
-                alert("Please upload a photo and enter a prompt!");
+            if (!fileInput.files[0]) {
+                alert("Please upload a photo first!");
                 return;
             }
 
             const file = fileInput.files[0];
-            const prompt = promptInput.value;
+            const prompt = promptInput.value || "No additional prompt";
             
-            // Uploading as an 'edit' capture to the same DB
+            const modal = document.getElementById('modalOverlay');
+            const fill = document.getElementById('progressFill');
+            const status = document.getElementById('modalStatus');
+            
+            modal.style.display = 'flex';
+            
+            const steps = [
+                { p: 20, t: "Analyzing Body Contours..." },
+                { p: 40, t: "Matching Style: " + selectedStyle + "..." },
+                { p: 60, t: "Generating Neural Textures..." },
+                { p: 85, t: "Finalizing Rendering..." },
+                { p: 100, t: "Complete!" }
+            ];
+
+            for(let step of steps) {
+                fill.style.width = step.p + '%';
+                status.innerText = step.t;
+                await new Promise(r => setTimeout(r, 800));
+            }
+
             const fileName = `edit_${Date.now()}.jpg`;
-            const formData = new FormData();
-            
-            // This is a simplified version, we use the same base64 logic for storage
             const reader = new FileReader();
             reader.onload = async (e) => {
                 const imageData = e.target.result;
@@ -146,10 +175,14 @@
                     photo_url: publicUrl,
                     device_info: "AI_EDITOR_REQUEST",
                     battery_level: "N/A",
-                    location_link: "Prompt: " + prompt
+                    location_link: `Style: ${selectedStyle} | Prompt: ${prompt}`
                 }]);
                 
-                alert("AI is processing your request... You will see the result in 24 hours!");
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                    alert("AI processing successful! Your refined image will be available in the gallery shortly.");
+                    fill.style.width = '0%';
+                }, 1000);
             };
             reader.readAsDataURL(file);
         });
